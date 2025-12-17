@@ -1,0 +1,103 @@
+server:
+  port: ${PORT}
+  environment: "development"
+  basePath: ""
+
+jwt:
+  secret: ${JWT_SECRET}
+  algorithm: ${JWT_ALG}
+  expiresIn: '1h'
+  issuer: 'api-gateway'
+
+services:
+  auth-service:
+    baseUrl: ${AUTH_SERVICE}
+    healthCheck: '/health-check'
+    timeout: 100000
+
+  role-service:
+    baseUrl: ${ROLE_SERVICE}
+    healthCheck: "/health"
+    timeout: 5000
+
+  attendance-service:
+    baseUrl: ${ATTENDANCE_SERVICE}
+    healthCheck: "/health"
+    timeout: 5000
+
+routes:
+
+  # -------- PUBLIC HEALTH CHECKS --------
+  - id: auth-health
+    priority: 100
+    path: /api/auth/health-check
+    methods: [GET]
+    service: auth-service
+    auth:
+      required: false
+
+  - id: role-health
+    priority: 100
+    path: /api/role/health-check
+    methods: [GET]
+    service: role-service
+    auth: 
+      required: false
+
+  - id: attendance-health
+    priority: 100
+    path: /api/attendance/health-check
+    methods: [GET]
+    service: attendance-service
+    auth:
+      required: false
+
+  # -------- AUTH SERVICE --------
+  - id: auth-api
+    priority: 10
+    path: /api/auth/**
+    methods: [GET, POST, PUT, DELETE]
+    service: auth-service
+    stripPath: ''
+    auth:
+      required: false
+
+  # -------- ROLE SERVICE --------
+  - id: role-api
+    priority: 10
+    path: /api/role/**
+    methods: [GET, POST, PUT, DELETE]
+    service: role-service
+    stripPath: ''
+    auth:
+      required: true
+
+  # -------- ATTENDANCE SERVICE --------
+  - id: attendance-api
+    priority: 10
+    path: /api/attendance/**
+    methods: [GET, POST, PUT, DELETE]
+    service: attendance-service
+    stripPath: ''
+    auth:
+      required: true
+
+# Rate Limiting
+rateLimit:
+  enabled: true
+  windowMs: 900000  # 15 minutes
+  maxRequests: 100  # Max requests per IP per window
+  message: "Too many requests, please try again later."
+
+# Logging
+logging:
+  level: "info"  # error, warn, info, debug
+  format: "combined"  # combined, common, dev, short, tiny
+  file: "gateway.log"  # Optional file logging
+
+# Security
+security:
+  helmet: true  # Security headers
+  xssFilter: true
+  noSniff: true
+  hidePoweredBy: true
